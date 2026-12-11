@@ -71,7 +71,7 @@
          "web" : "https://github.com/miyagawa/HTTP-Tinyish"
       }
    },
-   "version" : "0.20",
+   "version" : "0.21",
    "x_contributors" : [
       "APA-IT, Mario Paumann <mario.paumann@apa.at>",
       "Nicolas R <cpan@atoomic.org>",

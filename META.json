@@ -73,6 +73,7 @@
    },
    "version" : "0.20",
    "x_contributors" : [
+      "APA-IT, Mario Paumann <mario.paumann@apa.at>",
       "Nicolas R <cpan@atoomic.org>",
       "Patrick B\u00f6ker <patrick.boeker@posteo.de>",
       "Shoichi Kaji <skaji@cpan.org>",

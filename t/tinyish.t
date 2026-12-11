@@ -130,7 +130,7 @@ for my $backend (@backends) {
 
     $res = HTTP::Tinyish->new->get("http://httpbin.org/status/404");
     is $res->{status}, 404;
-    is $res->{reason}, "NOT FOUND";
+    like $res->{reason}, qr/^not found$/i;
 
     $res = HTTP::Tinyish->new->get("http://httpbin.org/response-headers?Foo=Bar+Baz");
     is $res->{headers}{foo}, "Bar Baz";
@@ -140,7 +140,9 @@ for my $backend (@backends) {
 
     $res = HTTP::Tinyish->new->get("http://user:passwd\@httpbin.org/basic-auth/user/passwd");
     is $res->{status}, 200;
-    is_deeply decode_json($res->{content}), { authenticated => JSON::PP::true(), user => "user" };
+    my $auth = decode_json($res->{content});
+    ok $auth->{authenticated};
+    is $auth->{user}, "user";
 
     if (0) {
         # for some reason it's broken

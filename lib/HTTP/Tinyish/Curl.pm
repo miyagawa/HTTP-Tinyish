@@ -47,7 +47,7 @@ sub request {
     my($self, $method, $url, $opts) = @_;
     $opts ||= {};
 
-    my(undef, $temp) = File::Temp::tempfile(UNLINK => 1);
+    my $temp = File::Temp->new;
 
     my($output, $error);
     eval {
@@ -56,7 +56,7 @@ sub request {
             '-X', $method,
             ($method eq 'HEAD' ? ('--head') : ()),
             $self->build_options($url, $opts),
-            '--dump-header', $temp,
+            '--dump-header', $temp->filename,
             $url,
         ], \undef, \$output, \$error,
         {
@@ -70,7 +70,7 @@ sub request {
     }
 
     my $res = { url => $url, content => $output };
-    $self->parse_http_header( _slurp($temp), $res );
+    $self->parse_http_header( _slurp($temp->filename), $res );
     $res;
 }
 
@@ -78,7 +78,7 @@ sub mirror {
     my($self, $url, $file, $opts) = @_;
     $opts ||= {};
 
-    my(undef, $temp) = File::Temp::tempfile(UNLINK => 1);
+    my $temp = File::Temp->new;
     my $tempfile = $file . int(rand(2**31));
 
     my($output, $error);
@@ -88,7 +88,7 @@ sub mirror {
             $self->build_options($url, $opts),
             '-z', $file,
             '-o', $tempfile,
-            '--dump-header', $temp,
+            '--dump-header', $temp->filename,
             '--remote-time',
             $url,
         ], \undef, \$output, \$error,
@@ -104,7 +104,7 @@ sub mirror {
     }
 
     my $res = { url => $url, content => $output };
-    $self->parse_http_header( _slurp($temp), $res );
+    $self->parse_http_header( _slurp($temp->filename), $res );
 
     if ($res->{status} eq '200') {
         rename $tempfile, $file

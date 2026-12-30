@@ -15,6 +15,26 @@ for my $sub_name ( qw/get head put post delete patch/ ) {
 HERE
 }
 
+# Returns the request body as a string, or undef if there is none.
+# Like HTTP::Tiny, a CODE ref is called until it returns undef or "".
+sub _request_content {
+    my($self, $opts) = @_;
+
+    my $content = $opts->{content};
+    return unless defined $content;
+
+    if (ref $content eq 'CODE') {
+        my $body = '';
+        while (defined(my $chunk = $content->()) ) {
+            last unless length $chunk;
+            $body .= $chunk;
+        }
+        return $body;
+    }
+
+    return length $content ? $content : undef;
+}
+
 sub parse_http_header {
     my($self, $header, $res) = @_;
 

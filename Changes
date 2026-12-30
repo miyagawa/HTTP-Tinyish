@@ -1,6 +1,14 @@
 Revision history for HTTP-Tinyish
 
 {{$NEXT}}
+        - Fix Curl backend sending the contents of a local file when the
+          request body starts with '@'. The body is now passed to curl on
+          stdin with --data-binary, so it is sent as is. Fixes #30
+        - Fix Curl, Wget and LWP backends dropping a request body of "0", and
+          Curl and Wget stopping at a "0" chunk from a content callback
+        - Fix Wget backend cutting the request body off at the first NUL byte.
+          The body is now sent from a temporary file with --body-file (or
+          --post-file on wget older than 1.15)
 
 0.21  2026-12-11 13:12:29 PST
         - Fix Curl backend leaking a file descriptor (and a temp file) per

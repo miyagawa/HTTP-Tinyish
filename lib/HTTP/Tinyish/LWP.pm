@@ -55,7 +55,7 @@ sub request {
         $req->header(%{$opts->{headers}});
     }
 
-    if ($opts->{content}) {
+    if (defined $opts->{content}) {
         $req->content($opts->{content});
     }
 

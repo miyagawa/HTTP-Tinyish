@@ -51,15 +51,18 @@ sub request {
 
     my($output, $error);
     eval {
+        my @options = $self->build_options($url, $opts, \my $content);
+        local $\; # run3 prints the body to a temp file
         run3 [
             $curl,
             '-X', $method,
             ($method eq 'HEAD' ? ('--head') : ()),
-            $self->build_options($url, $opts),
+            @options,
             '--dump-header', $temp->filename,
             $url,
-        ], \undef, \$output, \$error,
+        ], \$content, \$output, \$error,
         {
+            binmode_stdin  => ":raw",
             binmode_stdout => ":raw",
             binmode_stderr => ":raw",
         };
@@ -83,16 +86,19 @@ sub mirror {
 
     my($output, $error);
     eval {
+        my @options = $self->build_options($url, $opts, \my $content);
+        local $\; # run3 prints the body to a temp file
         run3 [
             $curl,
-            $self->build_options($url, $opts),
+            @options,
             '-z', $file,
             '-o', $tempfile,
             '--dump-header', $temp->filename,
             '--remote-time',
             $url,
-        ], \undef, \$output, \$error,
+        ], \$content, \$output, \$error,
         {
+            binmode_stdin  => ":raw",
             binmode_stdout => ":raw",
             binmode_stderr => ":raw",
         };
@@ -115,7 +121,7 @@ sub mirror {
 }
 
 sub build_options {
-    my($self, $url, $opts) = @_;
+    my($self, $url, $opts, $content_ref) = @_;
 
     my @options = (
         '--silent',
@@ -140,16 +146,12 @@ sub build_options {
         push @options, '--insecure';
     }
 
-    if ($opts->{content}) {
-        my $content;
-        if (ref $opts->{content} eq 'CODE') {
-            while (my $chunk = $opts->{content}->()) {
-                $content .= $chunk;
-            }
-        } else {
-            $content = $opts->{content};
-        }
-        push @options, '--data', $content;
+    my $content = $self->_request_content($opts);
+    if (defined $content) {
+        # Send the body on stdin: curl reads a leading '@' in --data as a
+        # file name, and the body could exceed the argument length limit.
+        push @options, '--data-binary', '@-';
+        $$content_ref = $content if $content_ref;
     }
 
     @options;

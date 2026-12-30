@@ -5,6 +5,7 @@ use parent qw(HTTP::Tinyish::Base);
 
 use IPC::Run3 qw(run3);
 use File::Which qw(which);
+use File::Temp ();
 
 my %supports;
 my $wget;
@@ -64,9 +65,10 @@ sub request {
 
     my($stdout, $stderr);
     eval {
+        my @options = $self->build_options($method, $url, $opts, \my $body_file);
         run3 [
             $wget,
-            $self->build_options($method, $url, $opts),
+            @options,
             $url,
             '-O', '-',
         ], \undef, \$stdout, \$stderr;
@@ -99,9 +101,10 @@ sub mirror {
     # This doesn't send If-Modified-Since because -O and -N are mutually exclusive :(
     my($stdout, $stderr);
     eval {
+        my @options = $self->build_options("GET", $url, $opts, \my $body_file);
         run3 [
             $wget,
-            $self->build_options("GET", $url, $opts),
+            @options,
             $url,
             '-O', $tempfile,
         ], \undef, \$stdout, \$stderr,
@@ -130,7 +133,7 @@ sub mirror {
 }
 
 sub build_options {
-    my($self, $method, $url, $opts) = @_;
+    my($self, $method, $url, $opts, $body_file_ref) = @_;
 
     my @options = (
         '--retry-connrefused',
@@ -170,20 +173,23 @@ sub build_options {
         push @options, '--no-check-certificate';
     }
 
-    if ($opts->{content}) {
-        my $content;
-        if (ref $opts->{content} eq 'CODE') {
-            while (my $chunk = $opts->{content}->()) {
-                $content .= $chunk;
-            }
-        } else {
-            $content = $opts->{content};
-        }
+    my $content = $self->_request_content($opts);
+    if (defined $content) {
+        # Send the body from a file: a command-line argument can't hold a
+        # NUL byte, and the body could exceed the argument length limit.
+        my $body_file = File::Temp->new;
+        local $\;
+        binmode $body_file;
+        print $body_file $content
+            or die "Can't write the request body: $!\n";
+        close $body_file
+            or die "Can't write the request body: $!\n";
+        $$body_file_ref = $body_file if $body_file_ref;
 
         if ($method_supported) {
-            push @options, '--body-data', $content;
+            push @options, '--body-file', $body_file->filename;
         } else {
-            push @options, '--post-data', $content;
+            push @options, '--post-file', $body_file->filename;
         }
     }
 

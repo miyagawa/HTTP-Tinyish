@@ -1,6 +1,8 @@
 Revision history for HTTP-Tinyish
 
 {{$NEXT}}
+
+0.22  2026-12-30 13:41:25 PST
         - Fix Curl backend sending the contents of a local file when the
           request body starts with '@'. The body is now passed to curl on
           stdin with --data-binary, so it is sent as is. Fixes #30
